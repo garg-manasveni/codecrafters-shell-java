@@ -10,10 +10,19 @@ public class Main {
                 continue;
             }
             if (input.equals("exit") ||input.equals("exit 0")) {
-                break;
+                return;
             }
             if(input.startsWith("echo")){
                 System.out.println(input.substring(5));
+                continue;
+            }
+            if(input.startsWith("type ")){
+                String command=input.substring(5);
+                if(command.equals("echo") || command.equals("exit")  || command.equals("type")){
+                    System.out.println(command + " is a shell builtin");
+                } else {
+                    System.out.println(command + ": not found");
+                }
                 continue;
             }
 
