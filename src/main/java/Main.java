@@ -15,12 +15,15 @@ public class Main {
                     sc.nextLine();
 
             if (
-                input.equals(
-                        "exit 0"
-                )
+                    input.equals("exit 0")
             ) {
                 break;
             }
+
+            System.out.println(
+                    input +
+                    ": command not found"
+            );
 
         }
 
