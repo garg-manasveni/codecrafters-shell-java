@@ -72,12 +72,35 @@ public class Main {
                 for (int i = 0; i < arg.length(); i++) {
                     char c = arg.charAt(i);
 
-                    // BACKSLASH
-                    if (c == '\\' && !inSingleQuote && !inDoubleQuote) {
-                        if (i + 1 < arg.length()) {
-                            i++;
-                            current.append(arg.charAt(i));
+
+                    if (c == '\\') {
+
+                        // OUTSIDE QUOTES
+                        if (!inSingleQuote && !inDoubleQuote) {
+                            if (i + 1 < arg.length()) {
+                                i++;
+                                current.append(arg.charAt(i));
+                            }
+                            continue;
                         }
+
+                        // DOUBLE QUOTES
+                        if (inDoubleQuote) {
+                            if (i + 1 < arg.length()) {
+                                char next = arg.charAt(i + 1);
+
+                                if (next == '"' || next == '\\' || next == '$') {
+                                    i++;
+                                    current.append(next);
+                                    continue;
+                                }
+                            }
+
+                            current.append('\\');
+                            continue;
+                        }
+
+                        current.append('\\');
                         continue;
                     }
 
@@ -149,12 +172,32 @@ public class Main {
                 for (int i = 0; i < input.length(); i++) {
                     char c = input.charAt(i);
 
-                    // BACKSLASH
-                    if (c == '\\' && !inSingleQuote && !inDoubleQuote) {
-                        if (i + 1 < input.length()) {
-                            i++;
-                            current.append(input.charAt(i));
+
+                    if (c == '\\') {
+
+                        if (!inSingleQuote && !inDoubleQuote) {
+                            if (i + 1 < input.length()) {
+                                i++;
+                                current.append(input.charAt(i));
+                            }
+                            continue;
                         }
+
+                        if (inDoubleQuote) {
+                            if (i + 1 < input.length()) {
+                                char next = input.charAt(i + 1);
+
+                                if (next == '"' || next == '\\' || next == '$') {
+                                    i++;
+                                    current.append(next);
+                                    continue;
+                                }
+                            }
+                            current.append('\\');
+                            continue;
+                        }
+
+                        current.append('\\');
                         continue;
                     }
 
