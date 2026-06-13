@@ -66,16 +66,22 @@ public class Main {
                 StringBuilder result = new StringBuilder();
                 StringBuilder current = new StringBuilder();
                 boolean inSingleQuote = false;
+                boolean inDoubleQuote = false;
 
                 for (int i = 0; i < arg.length(); i++) {
                     char c = arg.charAt(i);
 
-                    if (c == '\'') {
+                    if (c == '\'' && !inDoubleQuote) {
                         inSingleQuote = !inSingleQuote;
                         continue;
                     }
 
-                    if (!inSingleQuote && Character.isWhitespace(c)) {
+                    if (c == '"' && !inSingleQuote) {
+                        inDoubleQuote = !inDoubleQuote;
+                        continue;
+                    }
+
+                    if (!inSingleQuote && !inDoubleQuote && Character.isWhitespace(c)) {
                         if (current.length() > 0) {
                             if (result.length() > 0)
                                 result.append(" ");
@@ -125,16 +131,22 @@ public class Main {
                 java.util.List<String> parts = new java.util.ArrayList<>();
                 StringBuilder current = new StringBuilder();
                 boolean inSingleQuote = false;
+                boolean inDoubleQuote = false;
 
                 for (int i = 0; i < input.length(); i++) {
                     char c = input.charAt(i);
 
-                    if (c == '\'') {
+                    if (c == '\'' && !inDoubleQuote) {
                         inSingleQuote = !inSingleQuote;
                         continue;
                     }
 
-                    if (!inSingleQuote && Character.isWhitespace(c)) {
+                    if (c == '"' && !inSingleQuote) {
+                        inDoubleQuote = !inDoubleQuote;
+                        continue;
+                    }
+
+                    if (!inSingleQuote && !inDoubleQuote && Character.isWhitespace(c)) {
                         if (current.length() > 0) {
                             parts.add(current.toString());
                             current.setLength(0);
