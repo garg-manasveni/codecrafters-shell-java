@@ -65,6 +65,7 @@ public class Main {
 
                 StringBuilder result = new StringBuilder();
                 StringBuilder current = new StringBuilder();
+
                 boolean inSingleQuote = false;
                 boolean inDoubleQuote = false;
 
@@ -80,11 +81,13 @@ public class Main {
                         continue;
                     }
 
+                    // single quote toggle
                     if (c == '\'' && !inDoubleQuote) {
                         inSingleQuote = !inSingleQuote;
                         continue;
                     }
 
+                    // double quote toggle
                     if (c == '"' && !inSingleQuote) {
                         inDoubleQuote = !inDoubleQuote;
                         continue;
@@ -139,6 +142,7 @@ public class Main {
 
                 java.util.List<String> parts = new java.util.ArrayList<>();
                 StringBuilder current = new StringBuilder();
+
                 boolean inSingleQuote = false;
                 boolean inDoubleQuote = false;
 
@@ -154,11 +158,13 @@ public class Main {
                         continue;
                     }
 
+                    // single quote toggle
                     if (c == '\'' && !inDoubleQuote) {
                         inSingleQuote = !inSingleQuote;
                         continue;
                     }
 
+                    // double quote toggle
                     if (c == '"' && !inSingleQuote) {
                         inDoubleQuote = !inDoubleQuote;
                         continue;
