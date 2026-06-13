@@ -3,6 +3,7 @@ import java.util.Scanner;
 
 public class Main {
     public static void main(String[] args) {
+
         Scanner sc = new Scanner(System.in);
         File currentDir = new File(System.getProperty("user.dir"));
 
@@ -10,7 +11,8 @@ public class Main {
             System.out.print("$ ");
             String input = sc.nextLine().trim();
 
-            if (input.isEmpty()) continue;
+            if (input.isEmpty())
+                continue;
 
             // EXIT
             if (input.equals("exit") || input.equals("exit 0")) {
@@ -28,7 +30,6 @@ public class Main {
 
                 String path = input.substring(2).trim();
 
-                // HOME directory handling
                 if (path.equals("~")) {
                     path = System.getenv("HOME");
                 }
@@ -58,13 +59,41 @@ public class Main {
             }
 
             // ECHO
-            if (input.startsWith("echo ")) {
-                String text=input.substring(5).trim();
+            if (input.startsWith("echo")) {
 
-                if(text.startsWith("'") && text.endsWith("'") && text.length()>=2){
-                    text = text.substring(1, text.length() - 1);
+                String arg = input.substring(4).trim();
+
+                StringBuilder result = new StringBuilder();
+                StringBuilder current = new StringBuilder();
+                boolean inSingleQuote = false;
+
+                for (int i = 0; i < arg.length(); i++) {
+                    char c = arg.charAt(i);
+
+                    if (c == '\'') {
+                        inSingleQuote = !inSingleQuote;
+                        continue;
+                    }
+
+                    if (!inSingleQuote && Character.isWhitespace(c)) {
+                        if (current.length() > 0) {
+                            if (result.length() > 0)
+                                result.append(" ");
+                            result.append(current);
+                            current.setLength(0);
+                        }
+                    } else {
+                        current.append(c);
+                    }
                 }
-                System.out.println(text);
+
+                if (current.length() > 0) {
+                    if (result.length() > 0)
+                        result.append(" ");
+                    result.append(current);
+                }
+
+                System.out.println(result);
                 continue;
             }
 
@@ -72,7 +101,11 @@ public class Main {
             if (input.startsWith("type ")) {
                 String command = input.substring(5).trim();
 
-                if (command.equals("echo") || command.equals("exit") || command.equals("type") || command.equals("cd") || command.equals("pwd")) {
+                if (command.equals("echo") ||
+                        command.equals("exit") ||
+                        command.equals("type") ||
+                        command.equals("cd") ||
+                        command.equals("pwd")) {
 
                     System.out.println(command + " is a shell builtin");
 
@@ -88,9 +121,36 @@ public class Main {
             }
 
             try {
-                String[] parts = input.split(" ");
 
-                ProcessBuilder pb = new ProcessBuilder(parts);
+                java.util.List<String> parts = new java.util.ArrayList<>();
+                StringBuilder current = new StringBuilder();
+                boolean inSingleQuote = false;
+
+                for (int i = 0; i < input.length(); i++) {
+                    char c = input.charAt(i);
+
+                    if (c == '\'') {
+                        inSingleQuote = !inSingleQuote;
+                        continue;
+                    }
+
+                    if (!inSingleQuote && Character.isWhitespace(c)) {
+                        if (current.length() > 0) {
+                            parts.add(current.toString());
+                            current.setLength(0);
+                        }
+                    } else {
+                        current.append(c);
+                    }
+                }
+
+                if (current.length() > 0) {
+                    parts.add(current.toString());
+                }
+
+                String[] arr = parts.toArray(new String[0]);
+
+                ProcessBuilder pb = new ProcessBuilder(arr);
                 pb.directory(currentDir);
                 pb.inheritIO();
 
@@ -105,7 +165,8 @@ public class Main {
 
     private static String findExecutable(String command) {
         String path = System.getenv("PATH");
-        if (path == null) return null;
+        if (path == null)
+            return null;
 
         String[] paths = path.split(File.pathSeparator);
 
