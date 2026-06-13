@@ -3,9 +3,7 @@ import java.util.Scanner;
 
 public class Main {
     public static void main(String[] args) {
-
         Scanner sc = new Scanner(System.in);
-
         File currentDir = new File(System.getProperty("user.dir"));
 
         while (true) {
@@ -25,7 +23,7 @@ public class Main {
                 continue;
             }
 
-            // CD (with ~ support)
+            // CD
             if (input.startsWith("cd")) {
 
                 String path = input.substring(2).trim();
@@ -61,7 +59,12 @@ public class Main {
 
             // ECHO
             if (input.startsWith("echo ")) {
-                System.out.println(input.substring(5));
+                String text=input.substring(5).trim();
+
+                if(text.startsWith("'") && text.endsWith("'") && text.length()>=2){
+                    text = text.substring(1, text.length() - 1);
+                }
+                System.out.println(text);
                 continue;
             }
 
@@ -69,11 +72,7 @@ public class Main {
             if (input.startsWith("type ")) {
                 String command = input.substring(5).trim();
 
-                if (command.equals("echo") ||
-                    command.equals("exit") ||
-                    command.equals("type") ||
-                    command.equals("cd") ||
-                    command.equals("pwd")) {
+                if (command.equals("echo") || command.equals("exit") || command.equals("type") || command.equals("cd") || command.equals("pwd")) {
 
                     System.out.println(command + " is a shell builtin");
 
@@ -88,7 +87,6 @@ public class Main {
                 continue;
             }
 
-            // EXTERNAL COMMANDS
             try {
                 String[] parts = input.split(" ");
 
