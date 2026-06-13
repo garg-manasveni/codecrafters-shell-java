@@ -71,6 +71,15 @@ public class Main {
                 for (int i = 0; i < arg.length(); i++) {
                     char c = arg.charAt(i);
 
+                    // BACKSLASH
+                    if (c == '\\' && !inSingleQuote && !inDoubleQuote) {
+                        if (i + 1 < arg.length()) {
+                            i++;
+                            current.append(arg.charAt(i));
+                        }
+                        continue;
+                    }
+
                     if (c == '\'' && !inDoubleQuote) {
                         inSingleQuote = !inSingleQuote;
                         continue;
@@ -135,6 +144,15 @@ public class Main {
 
                 for (int i = 0; i < input.length(); i++) {
                     char c = input.charAt(i);
+
+                    // BACKSLASH
+                    if (c == '\\' && !inSingleQuote && !inDoubleQuote) {
+                        if (i + 1 < input.length()) {
+                            i++;
+                            current.append(input.charAt(i));
+                        }
+                        continue;
+                    }
 
                     if (c == '\'' && !inDoubleQuote) {
                         inSingleQuote = !inSingleQuote;
