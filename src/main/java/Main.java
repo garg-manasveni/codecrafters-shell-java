@@ -2,11 +2,22 @@ import java.io.File;
 import java.util.*;
 
 public class Main {
+
+    static class Job {
+        Process process;
+        String command;
+
+        Job(Process process, String command) {
+            this.process = process;
+            this.command = command;
+        }
+    }
+
     public static void main(String[] args) {
 
         Scanner sc = new Scanner(System.in);
         File currentDir = new File(System.getProperty("user.dir"));
-        Map<Integer, Process> jobs = new LinkedHashMap<>();
+        Map<Integer, Job> jobs = new LinkedHashMap<>();
         int nextJobId = 1;
 
         while (true) {
@@ -150,18 +161,21 @@ public class Main {
             // JOBS
             if (input.equals("jobs")) {
 
-                Iterator<Map.Entry<Integer, Process>> it = jobs.entrySet().iterator();
+                Iterator<Map.Entry<Integer, Job>> it = jobs.entrySet().iterator();
 
                 while (it.hasNext()) {
 
-                    Map.Entry<Integer, Process> entry = it.next();
+                    Map.Entry<Integer, Job> entry = it.next();
 
-                    Process p = entry.getValue();
+                    Job job = entry.getValue();
 
-                    if (!p.isAlive()) {
+                    if (!job.process.isAlive()) {
+
                         it.remove();
+
                     } else {
-                        System.out.println("[" + entry.getKey() + "] " + p.pid() + " Running");
+
+                        System.out.printf("[%d]+  Running                 %s &%n",entry.getKey(),job.command);
                     }
                 }
 
@@ -276,7 +290,7 @@ public class Main {
 
                     int jobId = nextJobId++;
 
-                    jobs.put(jobId, process);
+                    jobs.put(jobId, new Job(process, String.join(" ", cmd)));
 
                     System.out.println("[" + jobId + "] " + process.pid());
 
