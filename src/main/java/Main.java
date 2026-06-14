@@ -150,44 +150,73 @@ public class Main {
                 if (parts.isEmpty())
                     continue;
 
-                String outputFile = null;
+                String stdoutFile = null;
+                String stderrFile = null;
+
+                List<String> cmd = new ArrayList<>();
 
                 for (int i = 0; i < parts.size(); i++) {
 
-                    if (parts.get(i).equals(">") || parts.get(i).equals("1>")) {
+                    String token = parts.get(i);
 
-                        if (i + 1 < parts.size()) {
-                            outputFile = parts.get(i + 1);
+                    if ((token.equals(">") || token.equals("1>")) &&
+                            i + 1 < parts.size()) {
 
-                            parts = new ArrayList<>(parts.subList(0, i));
-                        }
+                        stdoutFile = parts.get(i + 1);
+                        i++;
 
-                        break;
+                    } else if (token.equals("2>") &&
+                            i + 1 < parts.size()) {
+
+                        stderrFile = parts.get(i + 1);
+                        i++;
+
+                    } else {
+                        cmd.add(token);
                     }
                 }
 
-                ProcessBuilder pb = new ProcessBuilder(parts);
+                ProcessBuilder pb = new ProcessBuilder(cmd);
                 pb.directory(currentDir);
 
-                // IMPORTANT: stderr must still print to terminal
-                pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+                // stdout redirect
+                if (stdoutFile != null) {
 
-                if (outputFile != null) {
+                    File out = new File(stdoutFile);
 
-                    File file = new File(outputFile);
-
-                    if (!file.isAbsolute()) {
-                        file = new File(currentDir, outputFile);
+                    if (!out.isAbsolute()) {
+                        out = new File(currentDir, stdoutFile);
                     }
 
-                    if (file.getParentFile() != null) {
-                        file.getParentFile().mkdirs();
+                    if (out.getParentFile() != null) {
+                        out.getParentFile().mkdirs();
                     }
 
-                    pb.redirectOutput(file);
+                    pb.redirectOutput(out);
+                }
+
+                // stderr redirect
+                if (stderrFile != null) {
+
+                    File err = new File(stderrFile);
+
+                    if (!err.isAbsolute()) {
+                        err = new File(currentDir, stderrFile);
+                    }
+
+                    if (err.getParentFile() != null) {
+                        err.getParentFile().mkdirs();
+                    }
+
+                    pb.redirectError(err);
 
                 } else {
-                    pb.inheritIO();
+                    pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+                }
+
+                // normal stdout
+                if (stdoutFile == null) {
+                    pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
                 }
 
                 Process process = pb.start();
