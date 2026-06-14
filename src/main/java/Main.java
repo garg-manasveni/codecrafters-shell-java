@@ -130,26 +130,22 @@ public class Main {
             }
             // JOBS
             if (input.equals("jobs")) {
-                List<Integer> aliveJobs = new ArrayList<>();
-                Iterator<Map.Entry<Integer, Job>> it = jobs.entrySet().iterator();
-                while (it.hasNext()) {
-                    Map.Entry<Integer, Job> entry = it.next();
-                    if (!entry.getValue().process.isAlive()) {
-                        it.remove();
-                    } else {
-                        aliveJobs.add(entry.getKey());
-                    }
-                }
-                for (int i = 0; i < aliveJobs.size(); i++) {
-                    int jobId = aliveJobs.get(i);
-                    Job job = jobs.get(jobId);
+                List<Integer> ids = new ArrayList<>(jobs.keySet());
+                for (int i = 0; i < ids.size(); i++) {
+                    int id = ids.get(i);
+                    Job job = jobs.get(id);
                     String marker = " ";
-                    if (i == aliveJobs.size() - 1) {
+                    if (i == ids.size() - 1) {
                         marker = "+";
-                    } else if (i == aliveJobs.size() - 2) {
+                    } else if (i == ids.size() - 2) {
                         marker = "-";
                     }
-                    System.out.printf("[%d]%s  Running                 %s &%n",jobId,marker,job.command);
+                    if (!job.process.isAlive()) {
+                        System.out.printf("[%d]%s  Done                    %s%n",id,marker,job.command);
+                        jobs.remove(id);
+                    } else {
+                        System.out.printf("[%d]%s  Running                 %s &%n",id,marker,job.command);
+                    }
                 }
                 continue;
             }
@@ -191,6 +187,7 @@ public class Main {
                 }
                 ProcessBuilder pb = new ProcessBuilder(cmd);
                 pb.directory(currentDir);
+
                 // STDOUT
                 if (stdoutFile != null) {
                     File out = new File(stdoutFile);
@@ -208,6 +205,7 @@ public class Main {
                 } else {
                     pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
                 }
+
                 // STDERR
                 if (stderrFile != null) {
                     File err = new File(stderrFile);
