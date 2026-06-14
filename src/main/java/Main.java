@@ -154,6 +154,7 @@ public class Main {
                 String stderrFile = null;
 
                 boolean appendStdout = false;
+                boolean appendStderr = false;
 
                 List<String> cmd = new ArrayList<>();
 
@@ -161,21 +162,32 @@ public class Main {
 
                     String token = parts.get(i);
 
-                    if ((token.equals(">") || token.equals("1>")) && i + 1 < parts.size()) {
+                    if ((token.equals(">") || token.equals("1>")) &&
+                            i + 1 < parts.size()) {
 
                         stdoutFile = parts.get(i + 1);
                         appendStdout = false;
                         i++;
 
-                    } else if ((token.equals(">>") || token.equals("1>>")) && i + 1 < parts.size()) {
+                    } else if ((token.equals(">>") || token.equals("1>>")) &&
+                            i + 1 < parts.size()) {
 
                         stdoutFile = parts.get(i + 1);
                         appendStdout = true;
                         i++;
 
-                    } else if (token.equals("2>") && i + 1 < parts.size()) {
+                    } else if (token.equals("2>") &&
+                            i + 1 < parts.size()) {
 
                         stderrFile = parts.get(i + 1);
+                        appendStderr = false;
+                        i++;
+
+                    } else if (token.equals("2>>") &&
+                            i + 1 < parts.size()) {
+
+                        stderrFile = parts.get(i + 1);
+                        appendStderr = true;
                         i++;
 
                     } else {
@@ -222,7 +234,11 @@ public class Main {
                         err.getParentFile().mkdirs();
                     }
 
-                    pb.redirectError(err);
+                    if (appendStderr) {
+                        pb.redirectError(ProcessBuilder.Redirect.appendTo(err));
+                    } else {
+                        pb.redirectError(err);
+                    }
 
                 } else {
                     pb.redirectError(ProcessBuilder.Redirect.INHERIT);
