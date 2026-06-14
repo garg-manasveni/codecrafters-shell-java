@@ -127,13 +127,7 @@ public class Main {
 
                     String command = parts.get(1);
 
-                    Set<String> builtins = Set.of(
-                            "echo",
-                            "exit",
-                            "type",
-                            "cd",
-                            "pwd",
-                            "jobs");
+                    Set<String> builtins = Set.of("echo","exit","type","cd","pwd","jobs");
 
                     if (builtins.contains(command)) {
 
@@ -162,10 +156,12 @@ public class Main {
 
                     Map.Entry<Integer, Process> entry = it.next();
 
-                    if (!entry.getValue().isAlive()) {
+                    Process p = entry.getValue();
+
+                    if (!p.isAlive()) {
                         it.remove();
                     } else {
-                        System.out.println("[" + entry.getKey() + "] Running");
+                        System.out.println("[" + entry.getKey() + "] "+ p.pid()+ " Running");
                     }
                 }
 
@@ -189,29 +185,25 @@ public class Main {
 
                     String token = parts.get(i);
 
-                    if ((token.equals(">") || token.equals("1>")) &&
-                            i + 1 < parts.size()) {
+                    if ((token.equals(">") || token.equals("1>")) && i + 1 < parts.size()) {
 
                         stdoutFile = parts.get(i + 1);
                         appendStdout = false;
                         i++;
 
-                    } else if ((token.equals(">>") || token.equals("1>>")) &&
-                            i + 1 < parts.size()) {
+                    } else if ((token.equals(">>") || token.equals("1>>")) && i + 1 < parts.size()) {
 
                         stdoutFile = parts.get(i + 1);
                         appendStdout = true;
                         i++;
 
-                    } else if (token.equals("2>") &&
-                            i + 1 < parts.size()) {
+                    } else if (token.equals("2>") && i + 1 < parts.size()) {
 
                         stderrFile = parts.get(i + 1);
                         appendStderr = false;
                         i++;
 
-                    } else if (token.equals("2>>") &&
-                            i + 1 < parts.size()) {
+                    } else if (token.equals("2>>") && i + 1 < parts.size()) {
 
                         stderrFile = parts.get(i + 1);
                         appendStderr = true;
@@ -223,8 +215,7 @@ public class Main {
                 }
                 boolean background = false;
 
-                if (!cmd.isEmpty() &&
-                        cmd.get(cmd.size() - 1).equals("&")) {
+                if (!cmd.isEmpty() && cmd.get(cmd.size() - 1).equals("&")) {
 
                     background = true;
                     cmd.remove(cmd.size() - 1);
@@ -283,7 +274,11 @@ public class Main {
 
                 if (background) {
 
-                    jobs.put(nextJobId++, process);
+                    int jobId = nextJobId++;
+
+                    jobs.put(jobId, process);
+
+                    System.out.println("[" +jobId +"] " +process.pid());
 
                 } else {
 
