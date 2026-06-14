@@ -18,7 +18,9 @@ public class Main {
         File currentDir = new File(System.getProperty("user.dir"));
         Map<Integer, Job> jobs = new LinkedHashMap<>();
         int nextJobId = 1;
+
         while (true) {
+            reapJobs(jobs);
             System.out.print("$ ");
             String input = sc.nextLine().trim();
             if (input.isEmpty())
@@ -252,4 +254,23 @@ public class Main {
         }
         return null;
     }
+
+    private static void reapJobs(Map<Integer, Job> jobs) {
+    List<Integer> ids = new ArrayList<>(jobs.keySet());
+    for (int i = 0; i < ids.size(); i++) {
+        int id = ids.get(i);
+        Job job = jobs.get(id);
+        if (!job.process.isAlive()) {
+            String marker = " ";
+            if (i == ids.size() - 1) {
+                marker = "+";
+            } else if (i == ids.size() - 2) {
+                marker = "-";
+            }
+            System.out.printf("[%d]%s  Done                 %s%n",id,marker,job.command
+            );
+            jobs.remove(id);
+        }
+    }
+}
 }
