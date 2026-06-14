@@ -127,7 +127,7 @@ public class Main {
 
                     String command = parts.get(1);
 
-                    Set<String> builtins = Set.of("echo","exit","type","cd","pwd","jobs");
+                    Set<String> builtins = Set.of("echo", "exit", "type", "cd", "pwd", "jobs");
 
                     if (builtins.contains(command)) {
 
@@ -161,7 +161,7 @@ public class Main {
                     if (!p.isAlive()) {
                         it.remove();
                     } else {
-                        System.out.println("[" + entry.getKey() + "] "+ p.pid()+ " Running");
+                        System.out.println("[" + entry.getKey() + "] " + p.pid() + " Running");
                     }
                 }
 
@@ -278,7 +278,9 @@ public class Main {
 
                     jobs.put(jobId, process);
 
-                    System.out.println("[" +jobId +"] " +process.pid());
+                    System.out.println("[" + jobId + "] " + process.pid());
+
+                    // do NOT wait
 
                 } else {
 
