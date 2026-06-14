@@ -119,7 +119,6 @@ public class Main {
                 parts.add(current.toString());
             }
 
-
             if (!parts.isEmpty() && parts.get(0).equals("type")) {
 
                 if (parts.size() > 1) {
@@ -146,15 +145,50 @@ public class Main {
                 continue;
             }
 
-
             try {
 
                 if (parts.isEmpty())
                     continue;
 
+                String outputFile = null;
+
+                for (int i = 0; i < parts.size(); i++) {
+
+                    if (parts.get(i).equals(">") || parts.get(i).equals("1>")) {
+
+                        if (i + 1 < parts.size()) {
+                            outputFile = parts.get(i + 1);
+
+                            parts = new ArrayList<>(parts.subList(0, i));
+                        }
+
+                        break;
+                    }
+                }
+
                 ProcessBuilder pb = new ProcessBuilder(parts);
                 pb.directory(currentDir);
-                pb.inheritIO();
+
+                // IMPORTANT: stderr must still print to terminal
+                pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+
+                if (outputFile != null) {
+
+                    File file = new File(outputFile);
+
+                    if (!file.isAbsolute()) {
+                        file = new File(currentDir, outputFile);
+                    }
+
+                    if (file.getParentFile() != null) {
+                        file.getParentFile().mkdirs();
+                    }
+
+                    pb.redirectOutput(file);
+
+                } else {
+                    pb.inheritIO();
+                }
 
                 Process process = pb.start();
                 process.waitFor();
