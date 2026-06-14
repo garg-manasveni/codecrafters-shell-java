@@ -153,20 +153,27 @@ public class Main {
                 String stdoutFile = null;
                 String stderrFile = null;
 
+                boolean appendStdout = false;
+
                 List<String> cmd = new ArrayList<>();
 
                 for (int i = 0; i < parts.size(); i++) {
 
                     String token = parts.get(i);
 
-                    if ((token.equals(">") || token.equals("1>")) &&
-                            i + 1 < parts.size()) {
+                    if ((token.equals(">") || token.equals("1>")) && i + 1 < parts.size()) {
 
                         stdoutFile = parts.get(i + 1);
+                        appendStdout = false;
                         i++;
 
-                    } else if (token.equals("2>") &&
-                            i + 1 < parts.size()) {
+                    } else if ((token.equals(">>") || token.equals("1>>")) && i + 1 < parts.size()) {
+
+                        stdoutFile = parts.get(i + 1);
+                        appendStdout = true;
+                        i++;
+
+                    } else if (token.equals("2>") && i + 1 < parts.size()) {
 
                         stderrFile = parts.get(i + 1);
                         i++;
@@ -179,7 +186,7 @@ public class Main {
                 ProcessBuilder pb = new ProcessBuilder(cmd);
                 pb.directory(currentDir);
 
-                // stdout redirect
+                // STDOUT
                 if (stdoutFile != null) {
 
                     File out = new File(stdoutFile);
@@ -192,10 +199,17 @@ public class Main {
                         out.getParentFile().mkdirs();
                     }
 
-                    pb.redirectOutput(out);
+                    if (appendStdout) {
+                        pb.redirectOutput(ProcessBuilder.Redirect.appendTo(out));
+                    } else {
+                        pb.redirectOutput(out);
+                    }
+
+                } else {
+                    pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
                 }
 
-                // stderr redirect
+                // STDERR
                 if (stderrFile != null) {
 
                     File err = new File(stderrFile);
@@ -212,11 +226,6 @@ public class Main {
 
                 } else {
                     pb.redirectError(ProcessBuilder.Redirect.INHERIT);
-                }
-
-                // normal stdout
-                if (stdoutFile == null) {
-                    pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
                 }
 
                 Process process = pb.start();
