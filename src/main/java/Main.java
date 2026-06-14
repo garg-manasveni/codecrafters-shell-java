@@ -6,6 +6,8 @@ public class Main {
 
         Scanner sc = new Scanner(System.in);
         File currentDir = new File(System.getProperty("user.dir"));
+        Map<Integer, Process> jobs = new LinkedHashMap<>();
+        int nextJobId = 1;
 
         while (true) {
             System.out.print("$ ");
@@ -122,23 +124,48 @@ public class Main {
             if (!parts.isEmpty() && parts.get(0).equals("type")) {
 
                 if (parts.size() > 1) {
+
                     String command = parts.get(1);
 
-                    if (command.equals("echo") ||
-                            command.equals("exit") ||
-                            command.equals("type") ||
-                            command.equals("cd") ||
-                            command.equals("pwd")) {
+                    Set<String> builtins = Set.of(
+                            "echo",
+                            "exit",
+                            "type",
+                            "cd",
+                            "pwd",
+                            "jobs");
+
+                    if (builtins.contains(command)) {
 
                         System.out.println(command + " is a shell builtin");
 
                     } else {
+
                         String path = findExecutable(command);
+
                         if (path != null) {
                             System.out.println(command + " is " + path);
                         } else {
                             System.out.println(command + ": not found");
                         }
+                    }
+                }
+
+                continue;
+            }
+            // JOBS
+            if (input.equals("jobs")) {
+
+                Iterator<Map.Entry<Integer, Process>> it = jobs.entrySet().iterator();
+
+                while (it.hasNext()) {
+
+                    Map.Entry<Integer, Process> entry = it.next();
+
+                    if (!entry.getValue().isAlive()) {
+                        it.remove();
+                    } else {
+                        System.out.println("[" + entry.getKey() + "] Running");
                     }
                 }
 
@@ -194,6 +221,14 @@ public class Main {
                         cmd.add(token);
                     }
                 }
+                boolean background = false;
+
+                if (!cmd.isEmpty() &&
+                        cmd.get(cmd.size() - 1).equals("&")) {
+
+                    background = true;
+                    cmd.remove(cmd.size() - 1);
+                }
 
                 ProcessBuilder pb = new ProcessBuilder(cmd);
                 pb.directory(currentDir);
@@ -245,7 +280,15 @@ public class Main {
                 }
 
                 Process process = pb.start();
-                process.waitFor();
+
+                if (background) {
+
+                    jobs.put(nextJobId++, process);
+
+                } else {
+
+                    process.waitFor();
+                }
 
             } catch (Exception e) {
                 System.out.println(input + ": command not found");
