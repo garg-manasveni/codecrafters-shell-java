@@ -142,10 +142,10 @@ public class Main {
                         marker = "-";
                     }
                     if (!job.process.isAlive()) {
-                        System.out.printf("[%d]%s  Done                    %s%n",id,marker,job.command);
+                        System.out.printf("[%d]%s  Done                    %s%n", id, marker, job.command);
                         jobs.remove(id);
                     } else {
-                        System.out.printf("[%d]%s  Running                 %s &%n",id,marker,job.command);
+                        System.out.printf("[%d]%s  Running                 %s &%n", id, marker, job.command);
                     }
                 }
                 continue;
@@ -154,6 +154,64 @@ public class Main {
             try {
                 if (parts.isEmpty())
                     continue;
+                // PIPELINE: cmd1 | cmd2
+                if (parts.contains("|")) {
+
+                    int pipeIndex = parts.indexOf("|");
+
+                    List<String> left = new ArrayList<>(parts.subList(0, pipeIndex));
+
+                    List<String> right = new ArrayList<>(parts.subList(pipeIndex + 1, parts.size()));
+
+                    ProcessBuilder pb1 = new ProcessBuilder(left);
+                    pb1.directory(currentDir);
+                    pb1.redirectError(ProcessBuilder.Redirect.INHERIT);
+
+                    ProcessBuilder pb2 = new ProcessBuilder(right);
+                    pb2.directory(currentDir);
+                    pb2.redirectError(ProcessBuilder.Redirect.INHERIT);
+                    pb2.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+
+                    Process p1 = pb1.start();
+                    Process p2 = pb2.start();
+
+                    Thread t = new Thread(() -> {
+                        try (
+                                var in = p1.getInputStream();
+                                var out = p2.getOutputStream()) {
+
+                            byte[] buffer = new byte[8192];
+
+                            int n;
+
+                            while ((n = in.read(buffer)) != -1) {
+
+                                out.write(buffer, 0, n);
+                                out.flush();
+
+                                if (!p2.isAlive()) {
+                                    break;
+                                }
+                            }
+
+                        } catch (Exception ignored) {
+                        }
+                    });
+
+                    t.start();
+
+                    // consumer decides completion
+                    p2.waitFor();
+
+                    // terminate producer if still alive
+                    if (p1.isAlive()) {
+                        p1.destroy();
+                    }
+
+                    t.join(1000);
+
+                    continue;
+                }
                 String stdoutFile = null;
                 String stderrFile = null;
                 boolean appendStdout = false;
@@ -240,14 +298,14 @@ public class Main {
 
     private static int getNextJobId(Map<Integer, Job> jobs) {
 
-    int id = 1;
+        int id = 1;
 
-    while (jobs.containsKey(id)) {
-        id++;
+        while (jobs.containsKey(id)) {
+            id++;
+        }
+
+        return id;
     }
-
-    return id;
-}
 
     private static String findExecutable(String command) {
         String path = System.getenv("PATH");
@@ -266,21 +324,20 @@ public class Main {
     }
 
     private static void reapJobs(Map<Integer, Job> jobs) {
-    List<Integer> ids = new ArrayList<>(jobs.keySet());
-    for (int i = 0; i < ids.size(); i++) {
-        int id = ids.get(i);
-        Job job = jobs.get(id);
-        if (!job.process.isAlive()) {
-            String marker = " ";
-            if (i == ids.size() - 1) {
-                marker = "+";
-            } else if (i == ids.size() - 2) {
-                marker = "-";
+        List<Integer> ids = new ArrayList<>(jobs.keySet());
+        for (int i = 0; i < ids.size(); i++) {
+            int id = ids.get(i);
+            Job job = jobs.get(id);
+            if (!job.process.isAlive()) {
+                String marker = " ";
+                if (i == ids.size() - 1) {
+                    marker = "+";
+                } else if (i == ids.size() - 2) {
+                    marker = "-";
+                }
+                System.out.printf("[%d]%s  Done                 %s%n", id, marker, job.command);
+                jobs.remove(id);
             }
-            System.out.printf("[%d]%s  Done                 %s%n",id,marker,job.command
-            );
-            jobs.remove(id);
         }
     }
-}
 }
