@@ -154,144 +154,140 @@ public class Main {
             try {
                 if (parts.isEmpty())
                     continue;
-                // PIPELINE
-if (parts.contains("|")) {
+                // MULTI COMMAND PIPELINE
+                if (parts.contains("|")) {
 
-    int idx = parts.indexOf("|");
+                    List<List<String>> commands = new ArrayList<>();
 
-    List<String> left =
-            new ArrayList<>(parts.subList(0, idx));
+                    List<String> currentCmd = new ArrayList<>();
 
-    List<String> right =
-            new ArrayList<>(parts.subList(idx + 1, parts.size()));
+                    for (String token : parts) {
 
-    Set<String> builtins = Set.of(
-            "echo",
-            "type",
-            "pwd",
-            "jobs"
-    );
+                        if (token.equals("|")) {
 
-    boolean leftBuiltin =
-            !left.isEmpty()
-            && builtins.contains(left.get(0));
+                            commands.add(currentCmd);
 
-    boolean rightBuiltin =
-            !right.isEmpty()
-            && builtins.contains(right.get(0));
+                            currentCmd = new ArrayList<>();
 
-    // LEFT SIDE BUILTIN
-    if (leftBuiltin) {
+                        } else {
 
-        String output =
-                runBuiltin(left);
+                            currentCmd.add(token);
+                        }
+                    }
 
-        ProcessBuilder pb =
-                new ProcessBuilder(right);
+                    commands.add(currentCmd);
 
-        pb.directory(currentDir);
+                    List<Process> processes = new ArrayList<>();
 
-        pb.redirectOutput(
-                ProcessBuilder.Redirect.INHERIT);
+                    Set<String> builtins = Set.of(
+                            "echo",
+                            "type",
+                            "pwd",
+                            "jobs");
 
-        pb.redirectError(
-                ProcessBuilder.Redirect.INHERIT);
+                    for (List<String> cmd : commands) {
 
-        Process p = pb.start();
+                        if (!cmd.isEmpty()
+                                && builtins.contains(cmd.get(0))) {
 
-        try (
-                var out =
-                        p.getOutputStream()
-        ) {
+                            String output = runBuiltin(cmd);
 
-            out.write(
-                    output.getBytes()
-            );
-        }
+                            ProcessBuilder pb = new ProcessBuilder("cat");
 
-        p.waitFor();
+                            pb.directory(currentDir);
 
-        continue;
-    }
+                            Process p = pb.start();
 
-    // RIGHT SIDE BUILTIN
-    if (rightBuiltin) {
+                            try (
+                                    var out = p.getOutputStream()) {
 
-        System.out.print(
-                runBuiltin(right)
-        );
+                                out.write(
+                                        output.getBytes());
+                            }
 
-        continue;
-    }
+                            processes.add(p);
 
-    // NORMAL PIPELINE
-    ProcessBuilder pb1 =
-            new ProcessBuilder(left);
+                        } else {
 
-    pb1.directory(currentDir);
-    pb1.redirectError(
-            ProcessBuilder.Redirect.INHERIT);
+                            ProcessBuilder pb = new ProcessBuilder(cmd);
 
-    ProcessBuilder pb2 =
-            new ProcessBuilder(right);
+                            pb.directory(currentDir);
 
-    pb2.directory(currentDir);
+                            pb.redirectError(
+                                    ProcessBuilder.Redirect.INHERIT);
 
-    pb2.redirectOutput(
-            ProcessBuilder.Redirect.INHERIT);
+                            Process p = pb.start();
 
-    pb2.redirectError(
-            ProcessBuilder.Redirect.INHERIT);
+                            processes.add(p);
+                        }
+                    }
 
-    Process p1 = pb1.start();
-    Process p2 = pb2.start();
+                    List<Thread> pipes = new ArrayList<>();
 
-    Thread t = new Thread(() -> {
+                    for (int i = 0; i < processes.size() - 1; i++) {
 
-        try (
-                var in =
-                        p1.getInputStream();
+                        Process from = processes.get(i);
 
-                var out =
-                        p2.getOutputStream()
-        ) {
+                        Process to = processes.get(i + 1);
 
-            byte[] buffer =
-                    new byte[8192];
+                        Thread t = new Thread(() -> {
 
-            int n;
+                            try (
 
-            while ((n = in.read(buffer)) != -1) {
+                                    var in = from.getInputStream();
 
-                out.write(
-                        buffer,
-                        0,
-                        n
-                );
+                                    var out = to.getOutputStream()
 
-                out.flush();
+                            ) {
 
-                if (!p2.isAlive())
-                    break;
-            }
+                                byte[] buffer = new byte[8192];
 
-        } catch (Exception ignored) {
-        }
+                                int n;
 
-    });
+                                while ((n = in.read(buffer)) != -1) {
 
-    t.start();
+                                    out.write(
+                                            buffer,
+                                            0,
+                                            n);
 
-    p2.waitFor();
+                                    out.flush();
 
-    if (p1.isAlive()) {
-        p1.destroy();
-    }
+                                    if (!to.isAlive())
+                                        break;
+                                }
 
-    t.join(1000);
+                            } catch (Exception ignored) {
+                            }
 
-    continue;
-}
+                        });
+
+                        t.start();
+
+                        pipes.add(t);
+                    }
+
+                    Process last = processes.get(
+                            processes.size() - 1);
+
+                    last.getInputStream()
+                            .transferTo(System.out);
+
+                    last.waitFor();
+
+                    for (Process p : processes) {
+
+                        if (p.isAlive()) {
+                            p.destroy();
+                        }
+                    }
+
+                    for (Thread t : pipes) {
+                        t.join(1000);
+                    }
+
+                    continue;
+                }
                 String stdoutFile = null;
                 String stderrFile = null;
                 boolean appendStdout = false;
@@ -378,42 +374,41 @@ if (parts.contains("|")) {
 
     private static String runBuiltin(List<String> cmd) {
 
-    if (cmd.isEmpty())
-        return null;
+        if (cmd.isEmpty())
+            return null;
 
-    String name = cmd.get(0);
+        String name = cmd.get(0);
 
-    if (name.equals("echo")) {
+        if (name.equals("echo")) {
 
-        return String.join(" ",
-                cmd.subList(1, cmd.size())) + "\n";
-    }
-
-    if (name.equals("type")) {
-
-        if (cmd.size() < 2)
-            return "";
-
-        String c = cmd.get(1);
-
-        Set<String> builtins = Set.of(
-                "echo",
-                "exit",
-                "type",
-                "cd",
-                "pwd",
-                "jobs"
-        );
-
-        if (builtins.contains(c)) {
-            return c + " is a shell builtin\n";
+            return String.join(" ",
+                    cmd.subList(1, cmd.size())) + "\n";
         }
 
-        return c + ": not found\n";
-    }
+        if (name.equals("type")) {
 
-    return null;
-}
+            if (cmd.size() < 2)
+                return "";
+
+            String c = cmd.get(1);
+
+            Set<String> builtins = Set.of(
+                    "echo",
+                    "exit",
+                    "type",
+                    "cd",
+                    "pwd",
+                    "jobs");
+
+            if (builtins.contains(c)) {
+                return c + " is a shell builtin\n";
+            }
+
+            return c + ": not found\n";
+        }
+
+        return null;
+    }
 
     private static int getNextJobId(Map<Integer, Job> jobs) {
 
