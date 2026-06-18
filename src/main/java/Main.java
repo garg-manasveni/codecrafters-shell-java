@@ -17,7 +17,6 @@ public class Main {
         Scanner sc = new Scanner(System.in);
         File currentDir = new File(System.getProperty("user.dir"));
         Map<Integer, Job> jobs = new LinkedHashMap<>();
-        int nextJobId = 1;
 
         while (true) {
             reapJobs(jobs);
@@ -227,7 +226,7 @@ public class Main {
                 }
                 Process process = pb.start();
                 if (background) {
-                    int jobId = nextJobId++;
+                    int jobId = getNextJobId(jobs);
                     jobs.put(jobId, new Job(process, String.join(" ", cmd)));
                     System.out.println("[" + jobId + "] " + process.pid());
                 } else {
@@ -238,6 +237,17 @@ public class Main {
             }
         }
     }
+
+    private static int getNextJobId(Map<Integer, Job> jobs) {
+
+    int id = 1;
+
+    while (jobs.containsKey(id)) {
+        id++;
+    }
+
+    return id;
+}
 
     private static String findExecutable(String command) {
         String path = System.getenv("PATH");
